@@ -64,6 +64,7 @@ For each migrated page you get:
 
 1. A draft entity in the target CMS (`moderation_state: draft`, unpublished)
 2. A stored IR document (for audit and future re-compile)
+3. A decision trail (why type/blocks/taxonomy were chosen) for revisit / recreate
 3. **Reusable component blocks** (Drupal: Paragraphs / SDC — required)
 4. Taxonomy bindings **when a controlled registry was provided**; otherwise AI-derived / proposed tags from default context
 5. Optional redirects and deduplicated media in S3 / CMS Media

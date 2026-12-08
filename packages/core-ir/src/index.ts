@@ -5,3 +5,4 @@ export * from "./document.js";
 export * from "./component-registry.js";
 export * from "./adapters.js";
 export * from "./plan.js";
+export * from "./decision-audit.js";

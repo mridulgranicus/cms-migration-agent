@@ -4,6 +4,7 @@ import { Hono } from "hono";
 
 import {
   UniversalMigrationAgent,
+  getGlobalDecisionAuditStore,
   registerConfiguredModelProviders,
 } from "@cms-migrator/flue-engine";
 
@@ -22,6 +23,42 @@ export function createMigrationHonoApp(): Hono {
   const app = new Hono();
 
   app.get("/health", (c) => c.json({ ok: true }));
+
+  /** List decision audit trails for a project (revisit prior migrations). */
+  app.get("/api/projects/:projectId/decision-trails", async (c) => {
+    const projectId = c.req.param("projectId");
+    const sourceUrl = c.req.query("sourceUrl") || undefined;
+    const limitRaw = c.req.query("limit");
+    const limit = limitRaw ? Number(limitRaw) : 50;
+    const store = getGlobalDecisionAuditStore();
+    const trails = await store.listTrails({
+      projectId,
+      ...(sourceUrl ? { sourceUrl } : {}),
+      limit: Number.isFinite(limit) ? limit : 50,
+    });
+    return c.json({
+      ok: true,
+      count: trails.length,
+      trails: trails.map((t) => ({
+        trailId: t.trailId,
+        sourceUrl: t.sourceUrl,
+        status: t.status,
+        updatedAt: t.updatedAt,
+        decisionCount: t.decisions.length,
+        sealedDocumentId: t.sealedDocumentId,
+        targetEntityId: t.targetEntityId,
+        recreateOfTrailId: t.recreateOfTrailId,
+      })),
+    });
+  });
+
+  /** Fetch one decision trail (full journal + sealed IR when present). */
+  app.get("/api/decision-trails/:trailId", async (c) => {
+    const trailId = c.req.param("trailId");
+    const trail = await getGlobalDecisionAuditStore().getTrail(trailId);
+    if (!trail) return c.json({ ok: false, error: "not_found" }, 404);
+    return c.json({ ok: true, trail });
+  });
 
   // Out-of-band human approval route — dispatches a `human-approval` signal to FLUE.
   app.post("/api/approvals/:conversationId", async (c) => {

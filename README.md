@@ -31,6 +31,7 @@ Designed for:
 | [API reference](./docs/12-api-reference.md) | HTTP + agent tools |
 | [Operations](./docs/13-operations.md) | Runbooks & troubleshooting |
 | [Extending](./docs/14-extending.md) | New adapters / factories / tools |
+| [Decision audit](./docs/15-decision-audit.md) | Revisit decisions + recreate drafts |
 
 ## Packages
 

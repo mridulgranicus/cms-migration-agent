@@ -38,6 +38,12 @@ export const EXECUTION_TOOL_NAMES = [
   "validate_canonical_ir",
   "upsert_target_draft",
   "create_target_redirect",
+  "begin_decision_trail",
+  "record_migration_decision",
+  "get_decision_trail",
+  "list_decision_trails",
+  "seal_decision_trail",
+  "prepare_recreate_from_trail",
 ] as const;
 
 export const DESTRUCTIVE_TOOL_NAMES = ["delete_target_draft"] as const;

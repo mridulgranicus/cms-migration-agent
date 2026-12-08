@@ -7,6 +7,8 @@ export * from "./hooks/use-migration-plan.js";
 export * from "./hooks/use-approval-gate.js";
 export * from "./tools/migration-tools.js";
 export * from "./tools/complex-page-tools.js";
+export * from "./tools/decision-audit-tools.js";
+export * from "./audit/decision-store.js";
 export * from "./skills/catalog.js";
 export * from "./specialists/invoke.js";
 export * from "./interpretation/page-features.js";

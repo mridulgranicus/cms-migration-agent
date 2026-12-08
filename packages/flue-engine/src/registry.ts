@@ -1,5 +1,8 @@
 import type { SourceAdapter, TargetCmsAdapter, TaxonomyRegistry } from "@cms-migrator/core-ir";
 
+import type { DecisionAuditStore } from "./audit/decision-store.js";
+import { getGlobalDecisionAuditStore } from "./audit/decision-store.js";
+
 export type RegisteredProjectRuntime = {
   projectId: string;
   name: string;
@@ -11,7 +14,16 @@ export type RegisteredProjectRuntime = {
    * `load_taxonomy_manifest` when the agent does not pass an explicit path.
    */
   taxonomyFilePath?: string;
+  /** Optional per-project decision audit store (defaults to process-global in-memory). */
+  decisionAuditStore?: DecisionAuditStore;
 };
+
+export function resolveDecisionAuditStore(
+  projectId: string | undefined,
+): DecisionAuditStore {
+  const rt = getProjectRuntime(projectId);
+  return rt?.decisionAuditStore ?? getGlobalDecisionAuditStore();
+}
 
 /**
  * In-process project adapter registry.

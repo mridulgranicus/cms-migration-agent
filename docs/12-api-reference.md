@@ -42,6 +42,14 @@ const reply = await client.read(admission);
 | `ownerPrincipalId` | Optional operator subject |
 | `clientTools` | Extra client tool names for plan verification |
 
+### `GET /api/projects/:projectId/decision-trails`
+
+List migration decision trails (optional `?sourceUrl=` / `?limit=`).
+
+### `GET /api/decision-trails/:trailId`
+
+Fetch one trail (full journal + sealed IR when present).
+
 ### `POST /api/approvals/:conversationId`
 
 Resume a terminated HITL turn.
@@ -87,8 +95,13 @@ Dispatches FLUE signal `human-approval` to the conversation.
 | `classify_taxonomy` | `assignments[]`, `minConfidence?` — controlled registry or AI best-effort |
 | `map_reusable_components` | **Required** — `blocks[]` validated as reusable SDC/Paragraphs |
 | `validate_canonical_ir` | full `CanonicalDocument` |
-| `upsert_target_draft` | reads IR file; durable `step.do` |
+| `upsert_target_draft` | reads IR file; durable `step.do`; seals decision trail when `trailId` present |
 | `create_target_redirect` | from/to/statusCode; durable |
+| `begin_decision_trail` | Open append-only audit trail for a source URL |
+| `record_migration_decision` | Append content-type / taxonomy / blocks / specialist decisions |
+| `get_decision_trail` / `list_decision_trails` | Revisit prior decisions |
+| `seal_decision_trail` | Persist sealed IR snapshot on the trail |
+| `prepare_recreate_from_trail` | `reuse_ir` (restore IR) or `redecide` (new trail + journal) |
 | `delete_target_draft` | **approval-gated** |
 
 ## Skills (progressive disclosure)
@@ -129,6 +142,9 @@ Drupal export skills live in `packages/target-drupal/skills/` and merge into the
 | `/workspace/ir/taxonomy.json` | classify_taxonomy |
 | `/workspace/ir/blocks.json` | map_html_to_ir_blocks / map_reusable_components |
 | `/workspace/ir/document.json` | validate_canonical_ir |
+| `/workspace/audit/trail.json` | decision trail snapshot |
+| `/workspace/audit/decision-journal.md` | human-readable journal (recreate) |
+| `/workspace/audit/prior-trail.json` | prior trail loaded for recreate |
 
 ## CanonicalDocument (sketch)
 

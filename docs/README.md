@@ -29,6 +29,7 @@ Built on **[FLUE](https://flueframework.com/)** (`@flue/runtime` 2.3.1) and **No
 12. [HTTP API & agent tools](./12-api-reference.md)
 13. [Operations & troubleshooting](./13-operations.md)
 14. [Extending sources, targets, and factories](./14-extending.md)
+15. [Decision audit & recreate](./15-decision-audit.md)
 
 ## Quick links in the repo
 

@@ -14,9 +14,14 @@ import {
   type TaxonomyRegistry,
 } from "@cms-migrator/core-ir";
 
-import { applyTaxonomyToProjectRuntime, getProjectRuntime } from "../registry.js";
+import {
+  applyTaxonomyToProjectRuntime,
+  getProjectRuntime,
+  resolveDecisionAuditStore,
+} from "../registry.js";
 import type { SpecialistInvoker } from "../specialists/invoke.js";
 import { createComplexPageTools } from "./complex-page-tools.js";
+import { createDecisionAuditTools } from "./decision-audit-tools.js";
 
 /**
  * CMS-agnostic FLUE execution tools.
@@ -26,6 +31,7 @@ import { createComplexPageTools } from "./complex-page-tools.js";
  */
 export function createUniversalMigrationTools(options: {
   projectId: string | undefined;
+  conversationId?: string;
   /** Optional specialist invoker (tests); default uses harness.prompt + skill pack. */
   specialist?: SpecialistInvoker;
 }): ToolDefinition[] {
@@ -266,10 +272,11 @@ export function createUniversalMigrationTools(options: {
   const validateCanonicalIr = defineTool({
     name: "validate_canonical_ir",
     description:
-      "Validate a complete CanonicalDocument (meta + taxonomy + reusable component blocks + media + redirects) and save it to `/workspace/ir/document.json`.",
+      "Validate a complete CanonicalDocument (meta + taxonomy + reusable component blocks + media + redirects) and save it to `/workspace/ir/document.json`. Stamps provenance.decisionTrailId when a trail is active.",
     harness: true,
     input: v.object({
       document: CanonicalDocumentSchema,
+      trailId: v.optional(v.string()),
     }),
     run: async ({ data, harness }) => {
       const rt = requireRuntime();
@@ -282,9 +289,43 @@ export function createUniversalMigrationTools(options: {
         data.document.taxonomy,
         schema.taxonomyRegistry,
       );
+
+      let doc = data.document as CanonicalDocument;
+      const trailId =
+        data.trailId?.trim() ||
+        (typeof doc.provenance?.decisionTrailId === "string"
+          ? doc.provenance.decisionTrailId
+          : undefined);
+      if (trailId) {
+        doc = {
+          ...doc,
+          provenance: {
+            ...(doc.provenance ?? {}),
+            decisionTrailId: trailId,
+          },
+        };
+        const audit = resolveDecisionAuditStore(options.projectId);
+        try {
+          await audit.recordDecision({
+            trailId,
+            kind: "ir_validated",
+            summary: `Validated IR ${doc.documentId} (blocks=${doc.blocks.length})`,
+            toolName: "validate_canonical_ir",
+            payload: {
+              documentId: doc.documentId,
+              contentType: doc.meta.contentType,
+              blockTypes: doc.blocks.map((b) => b.type),
+              ok: blockCheck.ok && taxCheck.ok,
+            },
+          });
+        } catch {
+          // trail may be sealed or missing — do not fail validation
+        }
+      }
+
       await harness.sandbox.writeFile(
         "/workspace/ir/document.json",
-        JSON.stringify(data.document, null, 2),
+        JSON.stringify(doc, null, 2),
       );
       return {
         output: {
@@ -293,6 +334,7 @@ export function createUniversalMigrationTools(options: {
           taxonomyErrors: taxCheck.errors,
           needsTaxonomyReview: taxCheck.needsHumanReview,
           file: "/workspace/ir/document.json",
+          ...(trailId ? { trailId } : {}),
         },
       };
     },
@@ -301,11 +343,13 @@ export function createUniversalMigrationTools(options: {
   const upsertTargetDraft = defineTool({
     name: "upsert_target_draft",
     description:
-      "Compile `/workspace/ir/document.json` into the bound target CMS (e.g. Drupal Paragraphs + Taxonomy + Draft Node) inside a replay-safe `step.do`.",
+      "Compile `/workspace/ir/document.json` into the bound target CMS (e.g. Drupal Paragraphs + Taxonomy + Draft Node) inside a replay-safe `step.do`. Records draft_upserted on the decision trail when present.",
     harness: true,
     durable: true,
     input: v.object({
       irFile: v.optional(v.string()),
+      trailId: v.optional(v.string()),
+      sealTrail: v.optional(v.boolean()),
     }),
     run: async ({ data, harness, step }) => {
       const rt = requireRuntime();
@@ -316,12 +360,52 @@ export function createUniversalMigrationTools(options: {
       const result = await step.do("upsert-target-draft", async () =>
         rt.targetAdapter.upsertDraft(doc),
       );
+
+      const trailId =
+        data.trailId?.trim() ||
+        (typeof doc.provenance?.decisionTrailId === "string"
+          ? doc.provenance.decisionTrailId
+          : undefined);
+      if (trailId) {
+        const audit = resolveDecisionAuditStore(options.projectId);
+        try {
+          await audit.recordDecision({
+            trailId,
+            kind: "draft_upserted",
+            summary: `Upserted draft ${result.targetId}`,
+            toolName: "upsert_target_draft",
+            payload: {
+              targetId: result.targetId,
+              targetPath: result.targetPath,
+              status: result.status,
+              documentId: doc.documentId,
+            },
+          });
+          if (data.sealTrail !== false) {
+            await audit.sealTrail({
+              trailId,
+              sealedDocument: doc as unknown as Record<string, unknown>,
+              sealedDocumentId: doc.documentId,
+              targetEntityId: result.targetId,
+              status: "sealed",
+            });
+            await harness.sandbox.writeFile(
+              "/workspace/audit/trail.json",
+              JSON.stringify(await audit.getTrail(trailId), null, 2),
+            );
+          }
+        } catch {
+          // non-fatal audit failures
+        }
+      }
+
       return {
         output: {
           targetId: result.targetId,
           targetPath: result.targetPath,
           status: result.status,
           ...(result.createdParagraphIds ? { createdParagraphIds: result.createdParagraphIds } : {}),
+          ...(trailId ? { trailId } : {}),
         },
       };
     },
@@ -359,5 +443,10 @@ export function createUniversalMigrationTools(options: {
     validateCanonicalIr,
     upsertTargetDraft,
     createTargetRedirect,
+    ...createDecisionAuditTools({
+      projectId: options.projectId,
+      ...(options.conversationId ? { conversationId: options.conversationId } : {}),
+      store: resolveDecisionAuditStore(options.projectId),
+    }),
   ];
 }

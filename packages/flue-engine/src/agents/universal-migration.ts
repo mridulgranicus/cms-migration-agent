@@ -73,7 +73,10 @@ export function UniversalMigrationAgent(_props: AgentProps): string {
   });
 
   if (planVerified) {
-    const tools = createUniversalMigrationTools({ projectId });
+    const tools = createUniversalMigrationTools({
+      projectId,
+      ...(initial?.conversationId ? { conversationId: initial.conversationId } : {}),
+    });
     for (const tool of tools) {
       useTool(tool);
     }
@@ -102,6 +105,7 @@ export function UniversalMigrationAgent(_props: AgentProps): string {
     "6. If no taxonomy manifest/registry is available, do not block: use your own intelligence with default page context (title, HTML, rawTags, structure) for best-effort IR taxonomy / proposed terms.",
     "7. All CMS writes must remain unpublished drafts; never attempt to auto-publish.",
     "8. Never retry a destructive action denied by a human operator.",
+    "9. Audit: open `begin_decision_trail` early; `record_migration_decision` after content-type/page-kind/taxonomy/blocks/specialist choices; validate/upsert auto-link trail ids; `seal_decision_trail` (or upsert seal) for later `prepare_recreate_from_trail` (reuse_ir | redecide).",
     planState.plan?.sourceUrl ? `Locked source URL: ${planState.plan.sourceUrl}` : "",
     runtime?.taxonomyFilePath
       ? `Optional taxonomy file configured: ${runtime.taxonomyFilePath}`

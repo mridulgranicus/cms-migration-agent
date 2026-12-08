@@ -11,7 +11,7 @@ export type DrupalExportSkillMeta = {
   body: string;
 };
 
-/** Drupal export skills (OC author/validator equivalents + page-kind / media rules). */
+/** Drupal export skills catalog (OC author/validator equivalents + page-kind / media rules). */
 export const DRUPAL_EXPORT_SKILL_NAMES = [
   "drupal-content-type-selector",
   "drupal-sdc-author",

@@ -120,11 +120,12 @@ flowchart TB
 | **FLUE durability DB** | Conversation / step replay (`@flue/postgres` on RDS, or SQLite in dev) |
 | **`projects`** | Per-tenant source/target config, encrypted secrets ARN, taxonomy + component registries |
 | **`migration_documents`** | Canonical IR JSON per source URL + target entity id |
+| **`migration_decision_trails` / `migration_decisions`** | Append-only decision audit (revisit + recreate) |
 | **`media_dedupe_index`** | SHA-256 → S3 key / target media id |
 | **S3** | Large media and VFS blobs (not Postgres BYTEA) |
 | **Secrets Manager** | OAuth client secrets, encryption keys (referenced by ARN on project) |
 
-See schema: [`apps/server/src/sql/001_schema.sql`](../apps/server/src/sql/001_schema.sql).
+See schema: [`apps/server/src/sql/001_schema.sql`](../apps/server/src/sql/001_schema.sql), [`002_decision_audit.sql`](../apps/server/src/sql/002_decision_audit.sql).
 
 ## Trust boundaries
 
