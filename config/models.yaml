@@ -1,0 +1,44 @@
+# Model provider configuration (source of truth — not hardcoded in app code).
+# Override path with FLUE_MODELS_CONFIG. Optional role env vars still win in CI.
+#
+# providers[].type selects an Abstract Factory implementation:
+#   amazon-bedrock | anthropic | openai | google | openrouter | ...  → builtin (FLUE/pi-ai)
+#   openai-compatible → runtime setProvider() (Ollama, vLLM, Cursor gateway, LiteLLM, …)
+
+version: 1
+
+roles:
+  orchestrator: amazon-bedrock/us.anthropic.claude-sonnet-4-6-v1:0
+  general: amazon-bedrock/us.anthropic.claude-haiku-4-5-20251001-v1:0
+  code: amazon-bedrock/us.anthropic.claude-sonnet-4-6-v1:0
+
+providers:
+  - type: amazon-bedrock
+  - type: anthropic
+  - type: openai
+
+  # --- Optional OpenAI-compatible hooks (uncomment / copy to models.local.yaml) ---
+  # - type: openai-compatible
+  #   id: local
+  #   name: Local Ollama
+  #   baseUrl: ${OLLAMA_BASE_URL:-http://127.0.0.1:11434/v1}
+  #   models:
+  #     - id: llama3.1:8b
+  #       contextWindow: 128000
+  #       maxTokens: 8192
+  #
+  # - type: openai-compatible
+  #   id: cursor
+  #   name: Cursor-style gateway
+  #   baseUrl: ${CURSOR_GATEWAY_BASE_URL}
+  #   apiKeyEnv: CURSOR_GATEWAY_API_KEY
+  #   models:
+  #     - id: composer
+  #
+  # - type: openai-compatible
+  #   id: mesh
+  #   name: Distributed LiteLLM
+  #   baseUrl: ${LITELLM_BASE_URL:-http://litellm:4000/v1}
+  #   apiKeyEnv: LITELLM_API_KEY
+  #   models:
+  #     - id: migrate-orchestrator

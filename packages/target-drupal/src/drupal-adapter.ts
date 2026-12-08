@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 
 import {
+  cloneTaxonomyRegistry,
+  EMPTY_TAXONOMY_REGISTRY,
+  mergeTaxonomyRegistries,
+  resolveTaxonomyRegistry,
   validateBlocksAgainstRegistry,
   validateTaxonomyAssignments,
   type CanonicalDocument,
@@ -23,8 +27,10 @@ export type DrupalAdapterOptions = {
   client: DrupalClientConfig;
   /** Reusable Drupal SDC + Paragraph component registry. */
   componentRegistry?: ComponentRegistry;
-  /** Controlled taxonomy registry (can be overridden by live Drupal vocabulary introspection). */
-  taxonomyRegistry: TaxonomyRegistry;
+  /** Controlled taxonomy registry (optional when `taxonomyFilePath` is set). */
+  taxonomyRegistry?: TaxonomyRegistry;
+  /** Optional YAML/JSON taxonomy manifest loaded at construction and merged as the controlled base. */
+  taxonomyFilePath?: string;
   fieldMapping?: DrupalFieldMapping;
   /** Default Drupal content type machine name for migrated pages. */
   defaultContentType?: string;
@@ -64,13 +70,30 @@ export class DrupalTargetAdapter implements TargetCmsAdapter {
   private readonly fieldMapping: DrupalFieldMapping;
   private readonly defaultContentType: string;
   private readonly mediaCacheBySha256 = new Map<string, UploadMediaResult>();
+  private readonly initPromise: Promise<void>;
 
   constructor(options: DrupalAdapterOptions) {
     this.api = new DrupalJsonApiClient(options.client);
     this.componentRegistry = options.componentRegistry ?? createDefaultDrupalComponentRegistry();
-    this.taxonomyRegistry = options.taxonomyRegistry;
+    this.taxonomyRegistry = cloneTaxonomyRegistry(
+      options.taxonomyRegistry ?? EMPTY_TAXONOMY_REGISTRY,
+    );
     this.fieldMapping = options.fieldMapping ?? {};
     this.defaultContentType = options.defaultContentType ?? "page";
+    this.initPromise = this.bootstrapTaxonomy(options);
+  }
+
+  private async bootstrapTaxonomy(options: DrupalAdapterOptions): Promise<void> {
+    this.taxonomyRegistry = await resolveTaxonomyRegistry({
+      taxonomyRegistry: options.taxonomyRegistry,
+      taxonomyFilePath: options.taxonomyFilePath,
+    });
+  }
+
+  /** Ensures optional taxonomy file resolution has completed. */
+  async ready(): Promise<this> {
+    await this.initPromise;
+    return this;
   }
 
   async discoverSchema(): Promise<TargetCmsSchema> {
@@ -97,11 +120,22 @@ export class DrupalTargetAdapter implements TargetCmsAdapter {
     };
   }
 
+  applyTaxonomyRegistry(
+    registry: TaxonomyRegistry,
+    options?: { merge?: boolean },
+  ): TaxonomyRegistry {
+    this.taxonomyRegistry = options?.merge
+      ? mergeTaxonomyRegistries(this.taxonomyRegistry, registry)
+      : cloneTaxonomyRegistry(registry);
+    return this.taxonomyRegistry;
+  }
+
   /**
    * Syncs live Drupal taxonomy_term UUIDs onto the configured controlled vocabularies
-   * so headless-friendly machine IDs resolve cleanly to Drupal entity references.
+   * (inline and/or optional taxonomy file) so machine IDs resolve to Drupal entity refs.
    */
   async listTaxonomy(): Promise<TaxonomyRegistry> {
+    await this.initPromise;
     const enrichedVocabs = [];
     for (const vocab of this.taxonomyRegistry.vocabularies) {
       try {
@@ -189,6 +223,7 @@ export class DrupalTargetAdapter implements TargetCmsAdapter {
   }
 
   async upsertDraft(doc: CanonicalDocument): Promise<UpsertDraftResult> {
+    await this.initPromise;
     const blockCheck = validateBlocksAgainstRegistry(doc.blocks, this.componentRegistry);
     if (!blockCheck.ok) {
       throw new Error(`Component registry validation failed: ${blockCheck.errors.join("; ")}`);

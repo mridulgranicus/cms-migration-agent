@@ -86,4 +86,12 @@ export interface TargetCmsAdapter {
   upsertDraft(doc: CanonicalDocument): Promise<UpsertDraftResult>;
   createRedirect(redirect: RedirectSpec): Promise<RedirectResult>;
   deleteDraft(targetId: string): Promise<{ deleted: true; targetId: string }>;
+  /**
+   * Optional: apply a Git-/run-supplied taxonomy manifest at runtime.
+   * When `merge` is true, merges into the configured registry; otherwise replaces it.
+   */
+  applyTaxonomyRegistry?(
+    registry: TaxonomyRegistry,
+    options?: { merge?: boolean },
+  ): TaxonomyRegistry;
 }

@@ -1,4 +1,4 @@
-import type { SourceAdapter, TargetCmsAdapter } from "@cms-migrator/core-ir";
+import type { SourceAdapter, TargetCmsAdapter, TaxonomyRegistry } from "@cms-migrator/core-ir";
 
 export type RegisteredProjectRuntime = {
   projectId: string;
@@ -6,6 +6,11 @@ export type RegisteredProjectRuntime = {
   rootDomain?: string;
   sourceAdapters: Map<string, SourceAdapter>;
   targetAdapter: TargetCmsAdapter;
+  /**
+   * Optional host-path taxonomy manifest (YAML/JSON). Used as the default for
+   * `load_taxonomy_manifest` when the agent does not pass an explicit path.
+   */
+  taxonomyFilePath?: string;
 };
 
 /**
@@ -27,4 +32,21 @@ export function getProjectRuntime(projectId: string | undefined): RegisteredProj
 
 export function clearProjectRuntimes(): void {
   projectRuntimes.clear();
+}
+
+export function applyTaxonomyToProjectRuntime(
+  projectId: string | undefined,
+  registry: TaxonomyRegistry,
+  options?: { merge?: boolean },
+): TaxonomyRegistry {
+  const rt = getProjectRuntime(projectId);
+  if (!rt) {
+    throw new Error(`No project runtime registered for projectId="${String(projectId)}".`);
+  }
+  if (typeof rt.targetAdapter.applyTaxonomyRegistry !== "function") {
+    throw new Error(
+      `Target adapter "${rt.targetAdapter.cmsType}" does not support runtime taxonomy manifests.`,
+    );
+  }
+  return rt.targetAdapter.applyTaxonomyRegistry(registry, options);
 }

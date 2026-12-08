@@ -1,0 +1,21 @@
+# Example local override — copy to config/models.local.yaml (gitignored) or point
+# FLUE_MODELS_CONFIG at this file.
+version: 1
+
+roles:
+  orchestrator: local/llama3.1:8b
+  general: local/llama3.1:8b
+  code: local/llama3.1:8b
+
+providers:
+  - type: amazon-bedrock
+  - type: anthropic
+  - type: openai
+  - type: openai-compatible
+    id: local
+    name: Local Ollama
+    baseUrl: ${OLLAMA_BASE_URL:-http://127.0.0.1:11434/v1}
+    models:
+      - id: llama3.1:8b
+        contextWindow: 128000
+        maxTokens: 8192

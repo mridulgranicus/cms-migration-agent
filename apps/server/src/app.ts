@@ -2,7 +2,14 @@ import { dispatch } from "@flue/runtime";
 import { createAgentRouter } from "@flue/runtime/routing";
 import { Hono } from "hono";
 
-import { UniversalMigrationAgent } from "@cms-migrator/flue-engine";
+import {
+  UniversalMigrationAgent,
+  registerConfiguredModelProviders,
+} from "@cms-migrator/flue-engine";
+
+// Register optional OpenAI-compatible providers (local Ollama/vLLM, Cursor
+// gateway, LiteLLM / distributed agent meshes) before any agent runs.
+registerConfiguredModelProviders();
 
 export const AGENT_MOUNT_PATH = "/api/agents/migration";
 

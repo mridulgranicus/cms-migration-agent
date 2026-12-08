@@ -1,8 +1,12 @@
 import * as v from "valibot";
 
 /**
- * Controlled taxonomy model for both traditional Drupal taxonomies and future
- * headless CMS / omnichannel search & navigation.
+ * CMS-agnostic controlled taxonomy model.
+ *
+ * The same YAML/JSON manifest and IR assignments work for Drupal Taxonomy,
+ * headless JSON, Strapi, Directus, Contentful, Sanity, etc. Stable machine
+ * `id`s live in the IR; CMS-native identifiers (Drupal term UUID, Strapi
+ * entry id, Contentful sys.id, …) are stored only on `externalId` after sync.
  */
 
 export const TaxonomyTermSchema = v.object({
@@ -12,12 +16,19 @@ export const TaxonomyTermSchema = v.object({
   parentId: v.optional(v.string()),
   synonyms: v.optional(v.array(v.string())),
   description: v.optional(v.string()),
-  /** Target-CMS native ID once synced (e.g. Drupal taxonomy_term UUID). */
+  /**
+   * Target-CMS native ID once synced
+   * (Drupal taxonomy_term UUID, Strapi id, Contentful sys.id, Sanity _id, …).
+   */
   externalId: v.optional(v.string()),
 });
 
 export const TaxonomyVocabularySchema = v.object({
-  /** Stable machine name (e.g. "topic", "audience", "department", "content_category"). */
+  /**
+   * Stable machine name shared across CMS targets
+   * (e.g. "topic", "audience", "department", "content_category").
+   * For Drupal this is typically the vocabulary machine name.
+   */
   id: v.pipe(v.string(), v.minLength(1)),
   label: v.pipe(v.string(), v.minLength(1)),
   required: v.optional(v.boolean()),
@@ -46,6 +57,22 @@ export type TaxonomyVocabulary = v.InferOutput<typeof TaxonomyVocabularySchema>;
 export type TaxonomyRegistry = v.InferOutput<typeof TaxonomyRegistrySchema>;
 export type TaxonomyAssignment = v.InferOutput<typeof TaxonomyAssignmentSchema>;
 
+/** Empty controlled registry used when no inline/file taxonomy is configured yet. */
+export const EMPTY_TAXONOMY_REGISTRY: TaxonomyRegistry = {
+  version: 1,
+  vocabularies: [],
+};
+
+export function cloneTaxonomyRegistry(registry: TaxonomyRegistry): TaxonomyRegistry {
+  return {
+    version: 1,
+    vocabularies: registry.vocabularies.map((vocab) => ({
+      ...vocab,
+      terms: vocab.terms.map((term) => ({ ...term, synonyms: term.synonyms ? [...term.synonyms] : undefined })),
+    })),
+  };
+}
+
 export type TaxonomyValidationResult = {
   ok: boolean;
   errors: string[];
@@ -56,6 +83,89 @@ export type TaxonomyValidationResult = {
     proposedNewTerms?: string[];
   }>;
 };
+
+function mergeStringLists(
+  base: readonly string[] | undefined,
+  overlay: readonly string[] | undefined,
+): string[] | undefined {
+  if (!base?.length && !overlay?.length) return undefined;
+  return [...new Set([...(base ?? []), ...(overlay ?? [])])];
+}
+
+function mergeTerm(base: TaxonomyTerm, overlay: TaxonomyTerm): TaxonomyTerm {
+  return {
+    id: base.id,
+    label: overlay.label || base.label,
+    ...(overlay.parentId !== undefined
+      ? { parentId: overlay.parentId }
+      : base.parentId !== undefined
+        ? { parentId: base.parentId }
+        : {}),
+    ...(mergeStringLists(base.synonyms, overlay.synonyms)
+      ? { synonyms: mergeStringLists(base.synonyms, overlay.synonyms) }
+      : {}),
+    ...(overlay.description !== undefined
+      ? { description: overlay.description }
+      : base.description !== undefined
+        ? { description: base.description }
+        : {}),
+    // Prefer an already-synced CMS id from either side.
+    ...(overlay.externalId || base.externalId
+      ? { externalId: overlay.externalId || base.externalId }
+      : {}),
+  };
+}
+
+function mergeVocabulary(
+  base: TaxonomyVocabulary,
+  overlay: TaxonomyVocabulary,
+): TaxonomyVocabulary {
+  const termMap = new Map<string, TaxonomyTerm>();
+  for (const term of base.terms) termMap.set(term.id, term);
+  for (const term of overlay.terms) {
+    const existing = termMap.get(term.id);
+    termMap.set(term.id, existing ? mergeTerm(existing, term) : term);
+  }
+
+  return {
+    id: base.id,
+    label: overlay.label || base.label,
+    ...(overlay.required !== undefined
+      ? { required: overlay.required }
+      : base.required !== undefined
+        ? { required: base.required }
+        : {}),
+    ...(overlay.multiSelect !== undefined
+      ? { multiSelect: overlay.multiSelect }
+      : base.multiSelect !== undefined
+        ? { multiSelect: base.multiSelect }
+        : {}),
+    ...(overlay.allowNewTerms !== undefined
+      ? { allowNewTerms: overlay.allowNewTerms }
+      : base.allowNewTerms !== undefined
+        ? { allowNewTerms: base.allowNewTerms }
+        : {}),
+    terms: [...termMap.values()],
+  };
+}
+
+/**
+ * Merge two controlled registries. `base` is the controlled source of truth
+ * (typically a Git-managed taxonomy.yaml); `overlay` wins on conflicting
+ * vocabulary flags / labels and supplies additional terms or externalIds.
+ */
+export function mergeTaxonomyRegistries(
+  base: TaxonomyRegistry,
+  overlay: TaxonomyRegistry,
+): TaxonomyRegistry {
+  const vocabMap = new Map<string, TaxonomyVocabulary>();
+  for (const vocab of base.vocabularies) vocabMap.set(vocab.id, vocab);
+  for (const vocab of overlay.vocabularies) {
+    const existing = vocabMap.get(vocab.id);
+    vocabMap.set(vocab.id, existing ? mergeVocabulary(existing, vocab) : vocab);
+  }
+  return { version: 1, vocabularies: [...vocabMap.values()] };
+}
 
 /**
  * Validates taxonomy assignments against a controlled vocabulary registry.

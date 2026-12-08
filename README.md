@@ -2,30 +2,58 @@
 
 A CMS-agnostic, headless-ready content migration framework built on **[FLUE](https://flueframework.com/)** (`@flue/runtime` 2.3.1, Node 24).
 
+**Full end-user documentation:** [`docs/README.md`](./docs/README.md)
+
 Designed for:
-- **Heroku -> AWS** migrations (both public web scraping and direct Heroku Postgres / API export)
-- **Reusable Drupal 10/11 components** (**Paragraphs + Single Directory Components**, no Sigma or proprietary page-builder lock-in)
-- **Controlled Taxonomy** from day one (validated vocabularies with confidence scoring and human-in-the-loop review)
-- **Headless-CMS readiness** via a portable **Canonical Intermediate Representation (IR)** that compiles into Drupal JSON:API today or any headless CMS / decoupled frontend (Next.js, Astro, Strapi, Directus, Contentful, Sanity) tomorrow without re-scraping
+- **Heroku -> AWS** migrations (public scrape or direct Heroku Postgres / API export)
+- **Reusable Drupal 10/11 components** (Paragraphs + SDC — no proprietary page-builder lock-in)
+- **Optional taxonomy** — supply `taxonomy.yaml` for controlled vocabularies, or omit it and the AI classifies with default page context
+- **Drupal = reusable components only** — Paragraphs + SDC from the component registry (no proprietary page builders)
+- **Pluggable AI models** via `config/models.yaml` + Abstract Factory (Bedrock, Claude, OpenAI, local/distributed)
+- **Complex-page interpretation** — CMS-agnostic skills + tools (region discovery, HTML normalize, accordions, tables, links → IR blocks); see [Migration flow](./docs/03-migration-flow.md) and [API reference](./docs/12-api-reference.md)
+- **Headless-ready Canonical IR** that compiles to Drupal today or other CMS targets tomorrow without re-scraping
+
+## Documentation map
+
+| Guide | Contents |
+|---|---|
+| [Overview](./docs/01-overview.md) | What the tool does |
+| [Architecture](./docs/02-architecture.md) | System & module diagrams |
+| [Migration flow](./docs/03-migration-flow.md) | Plan → extract → interpret complex pages → classify → draft |
+| [Local install](./docs/04-installation-local.md) | Prerequisites, `.env`, run, Docker |
+| [Configuration](./docs/05-configuration.md) | Env vars, files, project runtime |
+| [AWS deployment](./docs/06-aws-deployment.md) | ECS, RDS, S3, Bedrock topology |
+| [AWS IAM](./docs/07-aws-iam.md) | Task roles, Bedrock/S3/Secrets policies |
+| [Modules](./docs/08-modules.md) | Package-by-package reference |
+| [Taxonomy](./docs/09-taxonomy.md) | Manifests & CMS-agnostic IDs |
+| [Model providers](./docs/10-model-providers.md) | YAML + Abstract Factory |
+| [Security](./docs/11-security.md) | SSRF, HITL, drafts, crypto |
+| [API reference](./docs/12-api-reference.md) | HTTP + agent tools |
+| [Operations](./docs/13-operations.md) | Runbooks & troubleshooting |
+| [Extending](./docs/14-extending.md) | New adapters / factories / tools |
 
 ## Packages
 
 | Workspace | Package | Purpose |
 |---|---|---|
-| `packages/core-ir` | `@cms-migrator/core-ir` | Canonical IR (`CanonicalDocument`), semantic reusable component blocks, controlled Taxonomy validator, Component Registry, adapter interfaces, and real `verifyMigrationPlan` |
-| `packages/source-web` | `@cms-migrator/source-web` | SSRF-hardened `safeFetch` (DNS pinning + full reserved IPv4/IPv6 blocklist) and sanitized HTML extraction |
-| `packages/source-heroku` | `@cms-migrator/source-heroku` | Direct Heroku Postgres / API source adapter for lossless Heroku -> AWS extraction |
-| `packages/target-drupal` | `@cms-migrator/target-drupal` | Drupal 10/11 JSON:API + Simple OAuth (OAuth2) + SDC `*.component.yml` loader + Paragraphs + Taxonomy + SHA-256 Media dedupe + Draft-only Content Moderation + Redirect adapter |
-| `packages/target-headless-json` | `@cms-migrator/target-headless-json` | Portable headless JSON + taxonomy target adapter |
-| `packages/flue-engine` | `@cms-migrator/flue-engine` | Fail-closed config, AES-256-GCM secret vault, FLUE `useMigrationPlan`, `useApprovalGate` (`useDelivery`), replay-safe `step.do` tools, and `"use agent"` `UniversalMigrationAgent` |
-| `apps/server` | `@cms-migrator/server` | Hono + FLUE server (`flue.config.ts`, `vite.config.ts`, Node 24 `Dockerfile`, AWS RDS + S3 schema) |
+| `packages/core-ir` | `@cms-migrator/core-ir` | Canonical IR, taxonomy, component registry, plan verifier, adapter contracts |
+| `packages/source-web` | `@cms-migrator/source-web` | SSRF-hardened scrape adapter |
+| `packages/source-heroku` | `@cms-migrator/source-heroku` | Heroku Postgres/API source adapter |
+| `packages/target-drupal` | `@cms-migrator/target-drupal` | Drupal 10/11 JSON:API + SDC/Paragraphs + draft-only writes |
+| `packages/target-headless-json` | `@cms-migrator/target-headless-json` | Portable headless JSON target |
+| `packages/flue-engine` | `@cms-migrator/flue-engine` | Agent, skills, interpretation tools, model factories, vault, plan/approval hooks |
+| `apps/server` | `@cms-migrator/server` | Hono + FLUE server + Dockerfile + SQL schema |
 
-## Quick Start (Node 24)
+## Quick start (Node 24)
 
 ```bash
 npm install
+cp .env.example .env   # NODE_ENV=development + secrets
 npm run typecheck
 npm test
+npm run dev
 ```
 
-See `examples/drupal-sdc/` for sample reusable Drupal SDC `*.component.yml` files and `taxonomy.yaml`, and `infra/aws/README.md` for the Heroku -> AWS deployment plan.
+Models: edit [`config/models.yaml`](./config/models.yaml) (see [`config/models.local.example.yaml`](./config/models.local.example.yaml) for Ollama).  
+Taxonomy sample: [`examples/drupal-sdc/taxonomy.yaml`](./examples/drupal-sdc/taxonomy.yaml).  
+AWS notes: [`docs/06-aws-deployment.md`](./docs/06-aws-deployment.md) · [`infra/aws/README.md`](./infra/aws/README.md).

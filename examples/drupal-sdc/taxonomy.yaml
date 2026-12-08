@@ -1,3 +1,7 @@
+# CMS-agnostic controlled taxonomy manifest.
+# Same file works for Drupal Taxonomy and other CMS targets (headless JSON,
+# Strapi, Directus, Contentful, Sanity, …). Use stable machine ids here;
+# CMS-native ids are filled onto term.externalId at sync time.
 version: 1
 vocabularies:
   - id: topic

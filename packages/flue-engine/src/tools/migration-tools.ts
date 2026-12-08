@@ -4,13 +4,19 @@ import * as v from "valibot";
 import {
   CanonicalDocumentSchema,
   ComponentBlockSchema,
+  DEFAULT_TAXONOMY_MANIFEST_CANDIDATES,
   TaxonomyAssignmentSchema,
+  loadTaxonomyRegistryFromFile,
+  parseTaxonomyRegistryText,
   validateBlocksAgainstRegistry,
   validateTaxonomyAssignments,
   type CanonicalDocument,
+  type TaxonomyRegistry,
 } from "@cms-migrator/core-ir";
 
-import { getProjectRuntime } from "../registry.js";
+import { applyTaxonomyToProjectRuntime, getProjectRuntime } from "../registry.js";
+import type { SpecialistInvoker } from "../specialists/invoke.js";
+import { createComplexPageTools } from "./complex-page-tools.js";
 
 /**
  * CMS-agnostic FLUE execution tools.
@@ -20,6 +26,8 @@ import { getProjectRuntime } from "../registry.js";
  */
 export function createUniversalMigrationTools(options: {
   projectId: string | undefined;
+  /** Optional specialist invoker (tests); default uses harness.prompt + skill pack. */
+  specialist?: SpecialistInvoker;
 }): ToolDefinition[] {
   const requireRuntime = () => {
     const rt = getProjectRuntime(options.projectId);
@@ -82,6 +90,115 @@ export function createUniversalMigrationTools(options: {
           slug: record.slug,
           rawTags: record.rawTags,
           mediaCount: record.discoveredMediaUrls.length,
+        },
+      };
+    },
+  });
+
+  const loadTaxonomyManifest = defineTool({
+    name: "load_taxonomy_manifest",
+    description:
+      "Load an optional controlled taxonomy YAML/JSON manifest (project file, explicit path, or `/workspace/taxonomy.*`), validate it, apply it to the target adapter, and save `/workspace/ir/taxonomy-registry.json`.",
+    harness: true,
+    input: v.object({
+      /** Host filesystem path or sandbox path (e.g. `/workspace/taxonomy.yaml`). */
+      path: v.optional(v.string()),
+      /** When true (default), merge into the adapter registry; when false, replace it. */
+      merge: v.optional(v.boolean()),
+    }),
+    run: async ({ data, harness }) => {
+      const rt = requireRuntime();
+      const merge = data.merge !== false;
+      const explicit = data.path?.trim() || rt.taxonomyFilePath?.trim() || "";
+
+      let registry: TaxonomyRegistry | null = null;
+      let loadedFrom = "";
+      let source: "host" | "sandbox" | "none" = "none";
+
+      const trySandbox = async (candidate: string): Promise<boolean> => {
+        try {
+          const text = await harness.sandbox.readFile(candidate);
+          registry = parseTaxonomyRegistryText(text);
+          loadedFrom = candidate;
+          source = "sandbox";
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
+      const tryHost = async (candidate: string): Promise<boolean> => {
+        try {
+          registry = await loadTaxonomyRegistryFromFile(candidate);
+          if (!registry) return false;
+          loadedFrom = candidate;
+          source = "host";
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
+      if (explicit) {
+        if (explicit.startsWith("/workspace/")) {
+          if (!(await trySandbox(explicit))) {
+            return {
+              output: {
+                ok: false,
+                optional: true,
+                error: `Taxonomy manifest not found in sandbox at "${explicit}".`,
+              },
+            };
+          }
+        } else if (!(await tryHost(explicit)) && !(await trySandbox(explicit))) {
+          return {
+            output: {
+              ok: false,
+              optional: true,
+              error: `Taxonomy manifest not found at "${explicit}" (host or sandbox).`,
+            },
+          };
+        }
+      } else {
+        for (const name of DEFAULT_TAXONOMY_MANIFEST_CANDIDATES) {
+          if (await trySandbox(`/workspace/${name}`)) break;
+        }
+      }
+
+      if (!registry) {
+        return {
+          output: {
+            ok: true,
+            loaded: false,
+            optional: true,
+            message:
+              "No optional taxonomy manifest found. Continuing with the adapter's configured registry (may be empty).",
+            vocabularyCount: (await rt.targetAdapter.listTaxonomy()).vocabularies.length,
+          },
+        };
+      }
+
+      const applied = applyTaxonomyToProjectRuntime(options.projectId, registry, { merge });
+      await harness.sandbox.writeFile(
+        "/workspace/ir/taxonomy-registry.json",
+        JSON.stringify(applied, null, 2),
+      );
+
+      return {
+        output: {
+          ok: true,
+          loaded: true,
+          optional: true,
+          merge,
+          source,
+          loadedFrom,
+          vocabularyCount: applied.vocabularies.length,
+          vocabularies: applied.vocabularies.map((voc) => ({
+            id: voc.id,
+            termCount: voc.terms.length,
+            required: Boolean(voc.required),
+          })),
+          file: "/workspace/ir/taxonomy-registry.json",
         },
       };
     },
@@ -235,6 +352,8 @@ export function createUniversalMigrationTools(options: {
   return [
     discoverTargetSchema,
     extractSourceContent,
+    ...createComplexPageTools({ specialist: options.specialist }),
+    loadTaxonomyManifest,
     classifyTaxonomy,
     mapReusableComponents,
     validateCanonicalIr,

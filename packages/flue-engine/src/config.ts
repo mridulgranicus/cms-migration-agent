@@ -1,5 +1,10 @@
 import { createHash, createHmac } from "node:crypto";
 
+import {
+  loadModelProviderConfig,
+  type ModelProviderConfig,
+} from "./models/provider-config.js";
+
 export class ConfigError extends Error {
   readonly problems: readonly string[];
   constructor(problems: string[]) {
@@ -40,6 +45,8 @@ export type AppConfig = {
     general: string;
     code: string;
   };
+  /** Pluggable Bedrock / Claude / OpenAI / Cursor-gateway / local-agent bindings. */
+  modelProviders: ModelProviderConfig;
   limits: {
     maxSessionCostUsd: number;
   };
@@ -113,13 +120,13 @@ export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     if (problems.length > 0) throw new ConfigError(problems);
   }
 
-  const orchestrator =
-    env.FLUE_ORCHESTRATOR_MODEL?.trim() ||
-    "amazon-bedrock/us.anthropic.claude-sonnet-4-6-v1:0";
-  const general =
-    env.FLUE_GENERAL_MODEL?.trim() ||
-    "amazon-bedrock/us.anthropic.claude-haiku-4-5-20251001-v1:0";
-  const code = env.FLUE_CODE_MODEL?.trim() || orchestrator;
+  let modelProviders: ModelProviderConfig;
+  try {
+    modelProviders = loadModelProviderConfig(env);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    throw new ConfigError([message]);
+  }
 
   const cookieSecureRaw = (env.COOKIE_SECURE ?? "auto").trim().toLowerCase();
   const cookieSecure =
@@ -147,7 +154,8 @@ export function loadAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       sessionSecret: resolveSessionSecret(sessionKeyRaw, clientSecret),
       allowAllTenantUsers: env.OIDC_ALLOW_ALL_TENANT_USERS === "true",
     },
-    models: { orchestrator, general, code },
+    models: { ...modelProviders.roles },
+    modelProviders,
     limits: {
       maxSessionCostUsd: Number.parseFloat(env.MAX_SESSION_COST_USD ?? "4.0") || 4.0,
     },

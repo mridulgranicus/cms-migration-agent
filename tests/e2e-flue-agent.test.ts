@@ -10,7 +10,7 @@ import { serve } from "@hono/node-server";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import type { TaxonomyRegistry } from "@cms-migrator/core-ir";
+import { resolve } from "node:path";
 import {
   clearProjectRuntimes,
   registerProjectRuntime,
@@ -22,6 +22,8 @@ import { createDefaultDrupalComponentRegistry } from "@cms-migrator/target-drupa
 import { HeadlessJsonTargetAdapter } from "@cms-migrator/target-headless-json";
 
 import { createMigrationHonoApp } from "../apps/server/src/app.js";
+
+const EXAMPLE_TAXONOMY = resolve(process.cwd(), "examples/drupal-sdc/taxonomy.yaml");
 
 describe("FLUE UniversalMigrationAgent End-to-End (plan -> verify -> Heroku extract -> taxonomy -> headless draft + approval gate)", () => {
   let flue: Flue;
@@ -40,22 +42,10 @@ describe("FLUE UniversalMigrationAgent End-to-End (plan -> verify -> Heroku extr
       FLUE_ORCHESTRATOR_MODEL: "faux/orchestrator",
     });
 
-    const taxonomy: TaxonomyRegistry = {
-      version: 1,
-      vocabularies: [
-        {
-          id: "topic",
-          label: "Topic",
-          required: true,
-          terms: [{ id: "parks-recreation", label: "Parks & Recreation" }],
-        },
-      ],
-    };
-
-    headlessTarget = new HeadlessJsonTargetAdapter({
+    headlessTarget = await new HeadlessJsonTargetAdapter({
       componentRegistry: createDefaultDrupalComponentRegistry(),
-      taxonomyRegistry: taxonomy,
-    });
+      taxonomyFilePath: EXAMPLE_TAXONOMY,
+    }).ready();
 
     const herokuSource = new HerokuSourceAdapter({
       legacyOrigin: "https://legacy.example.org",
@@ -77,6 +67,7 @@ describe("FLUE UniversalMigrationAgent End-to-End (plan -> verify -> Heroku extr
       rootDomain: "legacy.example.org",
       sourceAdapters: new Map([["source-heroku", herokuSource]]),
       targetAdapter: headlessTarget,
+      taxonomyFilePath: EXAMPLE_TAXONOMY,
     });
 
     flue = await start({
@@ -111,9 +102,10 @@ describe("FLUE UniversalMigrationAgent End-to-End (plan -> verify -> Heroku extr
           target_cms: "headless-json",
           steps: [
             { id: "s1", title: "Extract from Heroku", toolOrSkill: "extract_source_content", inputs: { url: sourceUrl } },
-            { id: "s2", title: "Classify taxonomy", toolOrSkill: "classify_taxonomy" },
-            { id: "s3", title: "Validate Canonical IR", toolOrSkill: "validate_canonical_ir" },
-            { id: "s4", title: "Upsert target draft", toolOrSkill: "upsert_target_draft" },
+            { id: "s2", title: "Load optional taxonomy file", toolOrSkill: "load_taxonomy_manifest" },
+            { id: "s3", title: "Classify taxonomy", toolOrSkill: "classify_taxonomy" },
+            { id: "s4", title: "Validate Canonical IR", toolOrSkill: "validate_canonical_ir" },
+            { id: "s5", title: "Upsert target draft", toolOrSkill: "upsert_target_draft" },
           ],
         }),
       ]),
@@ -122,8 +114,12 @@ describe("FLUE UniversalMigrationAgent End-to-End (plan -> verify -> Heroku extr
       // Handoff turn: execution tools are now mounted!
       fauxAssistantMessage([
         fauxToolCall("extract_source_content", { adapter: "source-heroku", recordId: "101" }),
+        fauxToolCall("load_taxonomy_manifest", {}),
         fauxToolCall("classify_taxonomy", {
-          assignments: [{ vocabularyId: "topic", termIds: ["parks-recreation"], confidence: 0.96 }],
+          assignments: [
+            { vocabularyId: "topic", termIds: ["parks-recreation"], confidence: 0.96 },
+            { vocabularyId: "audience", termIds: ["residents"], confidence: 0.95 },
+          ],
         }),
       ]),
       fauxAssistantMessage([
@@ -139,7 +135,10 @@ describe("FLUE UniversalMigrationAgent End-to-End (plan -> verify -> Heroku extr
               canonicalSourceUrl: sourceUrl,
               legacySourceType: "heroku_postgres",
             },
-            taxonomy: [{ vocabularyId: "topic", termIds: ["parks-recreation"], confidence: 0.96 }],
+            taxonomy: [
+              { vocabularyId: "topic", termIds: ["parks-recreation"], confidence: 0.96 },
+              { vocabularyId: "audience", termIds: ["residents"], confidence: 0.95 },
+            ],
             blocks: [
               { id: "b1", type: "hero", props: { heading: "City Parks" } },
               { id: "b2", type: "rich_text", props: { html: "<p>Open daily 6am-10pm.</p>" } },

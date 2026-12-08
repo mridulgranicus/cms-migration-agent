@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import type { CanonicalDocument, TaxonomyRegistry } from "@cms-migrator/core-ir";
+import type { CanonicalDocument } from "@cms-migrator/core-ir";
 import {
   DrupalTargetAdapter,
   loadDrupalSdcRegistry,
@@ -118,20 +118,7 @@ describe("Drupal 10/11 Target Adapter (SDC + Paragraphs + Taxonomy + OAuth2 + Dr
       "rich_text",
     ]);
 
-    const taxonomyRegistry: TaxonomyRegistry = {
-      version: 1,
-      vocabularies: [
-        {
-          id: "topic",
-          label: "Topic",
-          required: true,
-          multiSelect: true,
-          terms: [{ id: "parks-recreation", label: "Parks & Recreation" }],
-        },
-      ],
-    };
-
-    const adapter = new DrupalTargetAdapter({
+    const adapter = await new DrupalTargetAdapter({
       client: {
         baseUrl,
         auth: {
@@ -141,11 +128,15 @@ describe("Drupal 10/11 Target Adapter (SDC + Paragraphs + Taxonomy + OAuth2 + Dr
         },
       },
       componentRegistry: sdcRegistry,
-      taxonomyRegistry,
-    });
+      // Optional file is the controlled base; live Drupal sync fills externalId.
+      taxonomyFilePath: resolve(process.cwd(), "examples/drupal-sdc/taxonomy.yaml"),
+    }).ready();
 
     const schema = await adapter.discoverSchema();
-    expect(schema.taxonomyRegistry.vocabularies[0]?.terms[0]?.externalId).toBe("uuid-term-parks");
+    const topic = schema.taxonomyRegistry.vocabularies.find((v) => v.id === "topic");
+    expect(topic?.terms.find((t) => t.id === "parks-recreation")?.externalId).toBe(
+      "uuid-term-parks",
+    );
 
     // SHA-256 media deduplication
     const imgBytes = new Uint8Array([1, 2, 3, 4, 5]);
@@ -172,7 +163,10 @@ describe("Drupal 10/11 Target Adapter (SDC + Paragraphs + Taxonomy + OAuth2 + Dr
         canonicalSourceUrl: "https://legacy.example/parks",
         legacySourceType: "heroku_postgres",
       },
-      taxonomy: [{ vocabularyId: "topic", termIds: ["parks-recreation"], confidence: 0.95 }],
+      taxonomy: [
+        { vocabularyId: "topic", termIds: ["parks-recreation"], confidence: 0.95 },
+        { vocabularyId: "audience", termIds: ["residents"], confidence: 0.95 },
+      ],
       blocks: [
         { id: "b1", type: "hero", props: { heading: "City Parks", imageAssetId: "a1" } },
         {

@@ -8,6 +8,7 @@ import {
 } from "@cms-migrator/core-ir";
 
 import { getProjectRuntime } from "../registry.js";
+import { knownMigrationSkillNames } from "../skills/catalog.js";
 
 export type MigrationPlanState = {
   plan: MigrationPlanDocument | null;
@@ -25,6 +26,13 @@ export const PLAN_TOOL_NAMES = [
 export const EXECUTION_TOOL_NAMES = [
   "discover_target_schema",
   "extract_source_content",
+  "discover_page_regions",
+  "normalize_main_html",
+  "propose_accordion_anatomy",
+  "classify_decorative_tables",
+  "optimize_link_labels",
+  "map_html_to_ir_blocks",
+  "load_taxonomy_manifest",
   "classify_taxonomy",
   "map_reusable_components",
   "validate_canonical_ir",
@@ -36,7 +44,7 @@ export const DESTRUCTIVE_TOOL_NAMES = ["delete_target_draft"] as const;
 
 export const SOURCE_BOUND_TOOL_NAMES = ["extract_source_content"] as const;
 
-export const KNOWN_SKILL_NAMES = new Set(["planner", "executor", "drupal-sdc-migration"]);
+export const KNOWN_SKILL_NAMES = knownMigrationSkillNames();
 
 const KNOWN_TOOLS = new Set<string>([
   ...PLAN_TOOL_NAMES,
