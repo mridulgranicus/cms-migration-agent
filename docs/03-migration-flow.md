@@ -112,6 +112,23 @@ OC-inspired specialists are mounted as FLUE skills (`packages/flue-engine/skills
 | `link-optimizer` | `optimize_link_labels` |
 | `planner` / `executor` | Plan / execute phases |
 
+### Drupal export skills (separate package)
+
+Target-specific export rules live in `packages/target-drupal/skills/`:
+
+| Skill | Role |
+|---|---|
+| `drupal-content-type-selector` | Choose Drupal node type + page kind |
+| `drupal-article-blog` | Standard Article / Blog / News |
+| `drupal-informational-page` | Simple informational / institutional pages |
+| `drupal-layout-paragraphs` | Layout Builder / nested Paragraphs → IR |
+| `drupal-media-files-views` | Shared `<drupal-media>`, files, Views |
+| `drupal-sdc-author` | Author IR for SDC/Paragraphs |
+| `drupal-ir-validator` | Pre-flight IR validation |
+| `drupal-sdc-migration` | End-to-end Drupal draft export playbook |
+
+Use after interpretation / taxonomy; then `validate_canonical_ir` → `upsert_target_draft`.
+
 ### Phase C — Human-in-the-loop
 
 | Kind | Trigger | Resume |

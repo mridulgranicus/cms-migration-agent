@@ -95,10 +95,13 @@ export function UniversalMigrationAgent(_props: AgentProps): string {
     "1. Before calling any execution tool, create a plan with `create_or_update_plan` and verify it with `verify_plan`.",
     "2. For Drupal (and all targets), always map content into approved reusable component blocks (Drupal SDC / Paragraphs). Never proprietary builders, Sigma layouts, or unstructured body-only dumps.",
     "3. For complex pages use interpretation tools: discover_page_regions → normalize_main_html → optional accordion/tables/links → map_html_to_ir_blocks (skills: page-region-discovery, semantic-html-normalizer, accordion-anatomy, table-classifier, link-optimizer).",
-    "4. Taxonomy is optional. If a taxonomy.yaml/json or non-empty registry is available, call `load_taxonomy_manifest` and classify against controlled terms.",
-    "5. If no taxonomy manifest/registry is available, do not block: use your own intelligence with default page context (title, HTML, rawTags, structure) for best-effort IR taxonomy / proposed terms.",
-    "6. All CMS writes must remain unpublished drafts; never attempt to auto-publish.",
-    "7. Never retry a destructive action denied by a human operator.",
+    targetCms === "drupal"
+      ? "4. Drupal export: activate drupal-sdc-migration — selector → page-kind skill (drupal-article-blog | drupal-informational-page | drupal-layout-paragraphs) + drupal-media-files-views → drupal-sdc-author → drupal-ir-validator → upsert_target_draft (unpublished). Use <drupal-media>, media_embed, views_embed; flatten Layout Builder to Paragraphs/SDC."
+      : "4. For non-Drupal targets, still emit Canonical IR with reusable component blocks validated against the project registry.",
+    "5. Taxonomy is optional. If a taxonomy.yaml/json or non-empty registry is available, call `load_taxonomy_manifest` and classify against controlled terms.",
+    "6. If no taxonomy manifest/registry is available, do not block: use your own intelligence with default page context (title, HTML, rawTags, structure) for best-effort IR taxonomy / proposed terms.",
+    "7. All CMS writes must remain unpublished drafts; never attempt to auto-publish.",
+    "8. Never retry a destructive action denied by a human operator.",
     planState.plan?.sourceUrl ? `Locked source URL: ${planState.plan.sourceUrl}` : "",
     runtime?.taxonomyFilePath
       ? `Optional taxonomy file configured: ${runtime.taxonomyFilePath}`

@@ -39,7 +39,7 @@ Designed for:
 | `packages/core-ir` | `@cms-migrator/core-ir` | Canonical IR, taxonomy, component registry, plan verifier, adapter contracts |
 | `packages/source-web` | `@cms-migrator/source-web` | SSRF-hardened scrape adapter |
 | `packages/source-heroku` | `@cms-migrator/source-heroku` | Heroku Postgres/API source adapter |
-| `packages/target-drupal` | `@cms-migrator/target-drupal` | Drupal 10/11 JSON:API + SDC/Paragraphs + draft-only writes |
+| `packages/target-drupal` | `@cms-migrator/target-drupal` | Drupal 10/11 JSON:API + SDC/Paragraphs + draft-only writes + export skills |
 | `packages/target-headless-json` | `@cms-migrator/target-headless-json` | Portable headless JSON target |
 | `packages/flue-engine` | `@cms-migrator/flue-engine` | Agent, skills, interpretation tools, model factories, vault, plan/approval hooks |
 | `apps/server` | `@cms-migrator/server` | Hono + FLUE server + Dockerfile + SQL schema |

@@ -53,7 +53,7 @@ Produces the same `RawSourceRecord` shape (tags, media URLs, timestamps preserve
 
 ## `@cms-migrator/target-drupal`
 
-**Responsibility:** Compile IR → Drupal 10/11 via JSON:API + Simple OAuth.
+**Responsibility:** Compile IR → Drupal 10/11 via JSON:API + Simple OAuth, plus **Drupal export skills**.
 
 ### Reusable components are required
 
@@ -66,12 +66,31 @@ Drupal is **not** a freeform HTML dump target. Every migrated page must be expre
 
 Taxonomy on Drupal remains **optional** (file / live vocab / AI default context) — components are not.
 
+### Export skills (OC author/validator equivalents)
+
+Lived under `packages/target-drupal/skills/` (not `flue-engine`) so generic interpretation stays CMS-agnostic:
+
+| Skill | Role |
+|---|---|
+| `drupal-content-type-selector` | Pick node type + `pageKind` from schema |
+| `drupal-article-blog` | Standard Article / Blog / News nodes |
+| `drupal-informational-page` | Simple institutional / informational pages |
+| `drupal-layout-paragraphs` | Layout Builder → flatten to Paragraphs/SDC |
+| `drupal-media-files-views` | Shared `<drupal-media>`, files, Views rules |
+| `drupal-sdc-author` | Author IR meta + SDC/Paragraph blocks |
+| `drupal-ir-validator` | Pre-flight IR checks + hints for author |
+| `drupal-sdc-migration` | Export orchestration playbook |
+
+Mounted via flue-engine’s merged skill catalog (`useSkill`).
+
 | Module | Role |
 |---|---|
 | `drupal-adapter.ts` | `TargetCmsAdapter`; optional `taxonomyFilePath`; live term UUID sync; draft upsert |
 | `ir-to-drupal.ts` | **Reusable** Paragraph payloads + optional taxonomy relationships + unpublished node |
 | `sdc-registry.ts` | Load `*.component.yml` → `ComponentRegistry` |
 | `oauth-client.ts` | Client-credentials token + JSON:API / binary upload |
+| `media-rules.ts` | `<drupal-media>` helpers + legacy embed classification |
+| `skills/*` + `src/skills/catalog.ts` | Drupal export skill pack |
 
 Safety: `status: false`, `moderation_state: "draft"`.
 

@@ -82,6 +82,14 @@ Builtin pi-ai providers usually need **no** new factory — add `- type: groq` (
 3. Prefer a paired tool in `complex-page-tools.ts` that calls `SpecialistInvoker` and falls back to Cheerio  
 4. Keep specialists **tool-less** (`harness.prompt` with `tools: []`)
 
+## New Drupal (or other CMS) export skill
+
+1. Add markdown under the **target package** (e.g. `packages/target-drupal/skills/<name>.md`) — keep CMS export rules out of `flue-engine`  
+2. Append the name to `DRUPAL_EXPORT_SKILL_NAMES` in `packages/target-drupal/src/skills/catalog.ts`  
+3. Document the skill in `drupal-sdc-migration.md` workflow and API docs  
+4. Mirror OC pattern: selector → page-kind → media rules → author → validator → draft write tools  
+5. For new embed types, extend Canonical IR blocks + `ir-to-drupal` + default SDC registry (see `views_embed`)
+
 ## Testing pattern
 
 - Unit-test validators and factories with Vitest  

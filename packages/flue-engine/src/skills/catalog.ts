@@ -3,6 +3,14 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineSkill, type SkillDefinition } from "@flue/runtime";
 
+import {
+  createDrupalExportSkillDefinitions,
+  getDrupalExportSkillCatalog,
+  knownDrupalExportSkillNames,
+  resetDrupalExportSkillCatalogForTests,
+  type DrupalExportSkillMeta,
+} from "@cms-migrator/target-drupal";
+
 export type MigrationSkillMeta = {
   name: string;
   version?: string;
@@ -46,7 +54,7 @@ function parseFrontmatter(raw: string): { meta: Record<string, string>; body: st
 }
 
 /**
- * Load migration skill markdown files from disk (OC-inspired, CMS-agnostic).
+ * Load CMS-agnostic migration skill markdown (interpretation + planner/executor).
  */
 export function loadMigrationSkills(
   skillsDir: string = defaultSkillsDir(),
@@ -76,22 +84,39 @@ export function loadMigrationSkills(
   return out;
 }
 
+function toMigrationMeta(
+  skill: DrupalExportSkillMeta | MigrationSkillMeta,
+): MigrationSkillMeta {
+  return {
+    name: skill.name,
+    version: skill.version,
+    description: skill.description,
+    modelHint: skill.modelHint,
+    body: skill.body,
+  };
+}
+
 let cached: Map<string, MigrationSkillMeta> | null = null;
 
+/** Generic flue-engine skills + Drupal export skill overlay. */
 export function getMigrationSkillCatalog(): Map<string, MigrationSkillMeta> {
-  if (!cached) cached = loadMigrationSkills();
+  if (!cached) {
+    cached = loadMigrationSkills();
+    for (const skill of getDrupalExportSkillCatalog().values()) {
+      cached.set(skill.name, toMigrationMeta(skill));
+    }
+  }
   return cached;
 }
 
 export function resetMigrationSkillCatalogForTests(): void {
   cached = null;
+  resetDrupalExportSkillCatalogForTests();
 }
 
-/** FLUE `defineSkill` registrations for `useSkill`. */
-export function createMigrationSkillDefinitions(
-  catalog: Map<string, MigrationSkillMeta> = getMigrationSkillCatalog(),
-): SkillDefinition[] {
-  return [...catalog.values()].map((skill) =>
+/** FLUE `defineSkill` registrations for `useSkill` (generic + Drupal export). */
+export function createMigrationSkillDefinitions(): SkillDefinition[] {
+  const fromGeneric = [...loadMigrationSkills().values()].map((skill) =>
     defineSkill({
       name: skill.name,
       description: skill.description,
@@ -103,10 +128,16 @@ export function createMigrationSkillDefinitions(
       },
     }),
   );
+  return [...fromGeneric, ...createDrupalExportSkillDefinitions()];
 }
 
 export function knownMigrationSkillNames(
   catalog: Map<string, MigrationSkillMeta> = getMigrationSkillCatalog(),
 ): Set<string> {
-  return new Set(["planner", "executor", "drupal-sdc-migration", ...catalog.keys()]);
+  return new Set([
+    "planner",
+    "executor",
+    ...knownDrupalExportSkillNames(),
+    ...catalog.keys(),
+  ]);
 }

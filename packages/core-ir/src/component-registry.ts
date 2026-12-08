@@ -20,6 +20,7 @@ export const ComponentDefinitionSchema = v.object({
     "callout",
     "card_grid",
     "media_embed",
+    "views_embed",
     "document_list",
     "cta_banner",
   ]),

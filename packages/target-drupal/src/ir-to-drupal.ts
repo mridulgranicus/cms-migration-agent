@@ -95,6 +95,17 @@ function compileBlockAttributes(
         ...(block.props.externalUrl ? { field_external_url: block.props.externalUrl } : {}),
         ...(block.props.title ? { field_title: block.props.title } : {}),
         ...(block.props.caption ? { field_caption: block.props.caption } : {}),
+        ...(block.props.viewMode ? { field_view_mode: block.props.viewMode } : {}),
+      };
+    case "views_embed":
+      return {
+        field_view_id: block.props.viewId,
+        field_display_id: block.props.displayId,
+        ...(block.props.title ? { field_title: block.props.title } : {}),
+        ...(block.props.arguments ? { field_arguments_json: JSON.stringify(block.props.arguments) } : {}),
+        ...(block.props.fallbackHtml
+          ? { field_fallback: { value: block.props.fallbackHtml, format: textFormat } }
+          : {}),
       };
     case "document_list":
       return {

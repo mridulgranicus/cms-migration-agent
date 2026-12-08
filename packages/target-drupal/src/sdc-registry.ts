@@ -38,6 +38,7 @@ const KNOWN_IR_TYPES = new Set<ComponentBlockType>([
   "callout",
   "card_grid",
   "media_embed",
+  "views_embed",
   "document_list",
   "cta_banner",
 ]);
@@ -176,7 +177,16 @@ export function createDefaultDrupalComponentRegistry(): ComponentRegistry {
         name: "Media Embed",
         cmsBundle: "media_embed",
         requiredProps: ["kind"],
-        optionalProps: ["assetId", "externalUrl", "title", "alt", "caption"],
+        optionalProps: ["assetId", "externalUrl", "title", "alt", "caption", "viewMode"],
+        headlessReady: true,
+      },
+      {
+        irBlockType: "views_embed",
+        componentId: "drupal_sdc:views_embed",
+        name: "Views Embed",
+        cmsBundle: "views_embed",
+        requiredProps: ["viewId", "displayId"],
+        optionalProps: ["title", "arguments", "fallbackHtml"],
         headlessReady: true,
       },
       {

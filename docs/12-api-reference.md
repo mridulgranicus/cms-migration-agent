@@ -103,6 +103,16 @@ Mounted via `useSkill` from `packages/flue-engine/skills/*.md`. Specialists run 
 | `table-classifier` | Layout vs data tables |
 | `link-optimizer` | Generic “click here” anchors |
 | `planner` / `executor` | Plan authoring / verified execution |
+| `drupal-sdc-migration` | Drupal export playbook (target = Drupal) |
+| `drupal-content-type-selector` | Choose Drupal node type + page kind |
+| `drupal-article-blog` | Article / Blog / News node rules |
+| `drupal-informational-page` | Simple institutional page rules |
+| `drupal-layout-paragraphs` | Layout Builder / Paragraphs → IR flatten |
+| `drupal-media-files-views` | `<drupal-media>`, files, Views embeds |
+| `drupal-sdc-author` | Author IR for SDC/Paragraphs |
+| `drupal-ir-validator` | Pre-flight IR before upsert |
+
+Drupal export skills live in `packages/target-drupal/skills/` and merge into the agent catalog. IR also supports `views_embed` blocks alongside `media_embed` / `document_list`.
 
 ## Workspace files (sandbox)
 

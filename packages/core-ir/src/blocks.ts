@@ -98,12 +98,34 @@ export const MediaEmbedBlockSchema = v.object({
   id: v.pipe(v.string(), v.minLength(1)),
   type: v.literal("media_embed"),
   props: v.object({
-    kind: v.picklist(["image", "video", "iframe"]),
+    kind: v.picklist(["image", "video", "iframe", "file", "remote_video"]),
     assetId: v.optional(v.string()),
     externalUrl: v.optional(v.string()),
     title: v.optional(v.string()),
     alt: v.optional(v.string()),
     caption: v.optional(v.string()),
+    /** Drupal Media view mode when compiling to `<drupal-media>` / Media reference. */
+    viewMode: v.optional(v.string()),
+  }),
+});
+
+/**
+ * Embedded Drupal View (block/page display). Prefer registry Paragraph over
+ * raw View markup in rich_text.
+ */
+export const ViewsEmbedBlockSchema = v.object({
+  id: v.pipe(v.string(), v.minLength(1)),
+  type: v.literal("views_embed"),
+  props: v.object({
+    /** Views machine name (e.g. `news_listing`). */
+    viewId: v.pipe(v.string(), v.minLength(1)),
+    /** Display id (e.g. `block_1`, `page_1`, `default`). */
+    displayId: v.pipe(v.string(), v.minLength(1)),
+    title: v.optional(v.string()),
+    /** Optional contextual arguments as strings. */
+    arguments: v.optional(v.array(v.string())),
+    /** When migrating unknown legacy embeds, preserve source HTML for editors. */
+    fallbackHtml: v.optional(v.string()),
   }),
 });
 
@@ -145,6 +167,7 @@ export const ComponentBlockSchema = v.variant("type", [
   CalloutBlockSchema,
   CardGridBlockSchema,
   MediaEmbedBlockSchema,
+  ViewsEmbedBlockSchema,
   DocumentListBlockSchema,
   CtaBannerBlockSchema,
 ]);
