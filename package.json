@@ -1,0 +1,46 @@
+{
+  "name": "cms-migration-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Generic, headless-ready CMS migration agent built on FLUE with Canonical IR, Taxonomy, reusable Drupal SDC/Paragraphs, and Heroku-to-AWS source/target adapters.",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "dev": "npm --workspace @cms-migrator/server run dev",
+    "build": "npm --workspace @cms-migrator/server run build"
+  },
+  "dependencies": {
+    "@earendil-works/pi-ai": "^1.6.0",
+    "@flue/postgres": "^2.3.1",
+    "@flue/runtime": "^2.3.1",
+    "@flue/sdk": "^2.3.1",
+    "@hono/node-server": "^1.19.9",
+    "cheerio": "^1.1.2",
+    "hono": "^4.11.9",
+    "jose": "^6.2.12",
+    "just-bash": "^3.4.2",
+    "pg": "^8.23.1",
+    "undici": "^7.21.0",
+    "valibot": "^1.2.0",
+    "yaml": "^2.7.0"
+  },
+  "devDependencies": {
+    "@flue/cli": "^2.3.1",
+    "@flue/vite": "^2.3.1",
+    "@types/node": "^24.10.0",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.0",
+    "vitest": "^4.1.10"
+  }
+}

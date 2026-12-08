@@ -1,0 +1,11 @@
+{
+  "name": "@cms-migrator/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "node dist/server.mjs"
+  }
+}

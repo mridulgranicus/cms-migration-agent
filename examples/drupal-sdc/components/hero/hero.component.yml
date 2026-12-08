@@ -1,0 +1,21 @@
+name: Hero Banner
+description: Reusable Drupal SDC hero banner backed by Paragraph bundle `hero`.
+props:
+  type: object
+  required:
+    - heading
+  properties:
+    heading:
+      type: string
+    subheading:
+      type: string
+    imageAssetId:
+      type: string
+    imageAlt:
+      type: string
+    cta:
+      type: object
+x-migrator:
+  irBlockType: hero
+  cmsBundle: hero
+  headlessReady: true

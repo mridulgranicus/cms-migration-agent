@@ -1,0 +1,17 @@
+name: Card Grid
+description: Reusable Drupal SDC card grid backed by Paragraph bundle `card_grid`.
+props:
+  type: object
+  required:
+    - cards
+  properties:
+    heading:
+      type: string
+    columns:
+      type: integer
+    cards:
+      type: array
+x-migrator:
+  irBlockType: card_grid
+  cmsBundle: card_grid
+  headlessReady: true

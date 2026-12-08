@@ -1,0 +1,15 @@
+name: Accordion Group
+description: Reusable Drupal SDC accordion group backed by Paragraph bundle `accordion_group` (no Sigma).
+props:
+  type: object
+  required:
+    - items
+  properties:
+    heading:
+      type: string
+    items:
+      type: array
+x-migrator:
+  irBlockType: accordion_group
+  cmsBundle: accordion_group
+  headlessReady: true

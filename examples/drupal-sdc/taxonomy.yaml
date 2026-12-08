@@ -1,0 +1,46 @@
+version: 1
+vocabularies:
+  - id: topic
+    label: Topic
+    required: true
+    multiSelect: true
+    allowNewTerms: false
+    terms:
+      - id: parks-recreation
+        label: Parks & Recreation
+        synonyms: [parks, trails, playgrounds]
+      - id: public-safety
+        label: Public Safety
+        synonyms: [police, fire, emergency]
+      - id: housing-planning
+        label: Housing & Planning
+        synonyms: [zoning, permits, housing]
+      - id: finance-budget
+        label: Finance & Budget
+        synonyms: [taxes, treasury, budget]
+
+  - id: audience
+    label: Audience
+    required: true
+    multiSelect: true
+    allowNewTerms: false
+    terms:
+      - id: residents
+        label: Residents
+      - id: businesses
+        label: Businesses
+      - id: visitors
+        label: Visitors
+
+  - id: content_category
+    label: Content Category
+    required: false
+    multiSelect: false
+    allowNewTerms: true
+    terms:
+      - id: service-guide
+        label: Service Guide
+      - id: announcement
+        label: Announcement
+      - id: policy
+        label: Policy & Regulation

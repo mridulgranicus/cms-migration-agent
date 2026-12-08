@@ -1,0 +1,15 @@
+name: Rich Text
+description: Reusable Drupal SDC sanitized rich text block backed by Paragraph bundle `rich_text`.
+props:
+  type: object
+  required:
+    - html
+  properties:
+    html:
+      type: string
+    markdown:
+      type: string
+x-migrator:
+  irBlockType: rich_text
+  cmsBundle: rich_text
+  headlessReady: true
