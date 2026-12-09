@@ -166,10 +166,15 @@ Because IR + Paragraphs + taxonomy + S3 media are structured:
 
 ## Bulk migrations
 
-1. Enqueue source URLs / Heroku record IDs on SQS  
-2. Worker task starts a FLUE conversation per message (`projectId` + URL)  
+In-app scaffold: [Batch & unknown types](./16-batch-and-unknown-types.md) (`create_migration_batch` → claim → migrate).
+
+AWS scale-out (next):
+
+1. Enqueue batch item ids / source URLs on SQS  
+2. Worker task starts a FLUE conversation per message (`projectId` + URL + `batchId`/`itemId`)  
 3. Respect `MAX_SESSION_COST_USD` and Bedrock quotas  
 4. Dead-letter queue for failed verifies / CMS errors  
+5. Persist batches via `003_migration_batches.sql` instead of in-memory store
 
 ## Deployment checklist
 

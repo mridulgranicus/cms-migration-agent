@@ -20,6 +20,7 @@ import {
   resolveDecisionAuditStore,
 } from "../registry.js";
 import type { SpecialistInvoker } from "../specialists/invoke.js";
+import { createBatchTools } from "./batch-tools.js";
 import { createComplexPageTools } from "./complex-page-tools.js";
 import { createDecisionAuditTools } from "./decision-audit-tools.js";
 
@@ -448,5 +449,6 @@ export function createUniversalMigrationTools(options: {
       ...(options.conversationId ? { conversationId: options.conversationId } : {}),
       store: resolveDecisionAuditStore(options.projectId),
     }),
+    ...createBatchTools({ projectId: options.projectId }),
   ];
 }

@@ -21,6 +21,7 @@ export const DRUPAL_EXPORT_SKILL_NAMES = [
   "drupal-layout-paragraphs",
   "drupal-informational-page",
   "drupal-media-files-views",
+  "drupal-unknown-content-type",
 ] as const;
 
 export type DrupalExportSkillName = (typeof DRUPAL_EXPORT_SKILL_NAMES)[number];

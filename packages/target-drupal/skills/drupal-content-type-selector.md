@@ -1,6 +1,6 @@
 ---
 name: drupal-content-type-selector
-version: "1.1.0"
+version: "1.2.0"
 description: Choose the best Drupal content type (node type) from discover_target_schema for a migrated page
 tags: [drupal, export, sdc]
 modelHint: general
@@ -43,6 +43,14 @@ Keep the general/default type when the page is mainly:
 If source is Layout Builder or dense nested Paragraphs, still pick the correct **node type**, then activate `drupal-layout-paragraphs` for block mapping. Blog/news specialties need clear dated editorial intent (or explicit `user_prompt`), not path alone.
 
 Also set `pageKind` in the output: `"article_blog"` | `"informational"` | `"layout_paragraphs"` | `"unknown"` so the orchestrator activates the matching skill.
+
+### Unknown / unmatched types
+
+If nothing in `content_types` fits (or the only fit would require inventing an id):
+
+1. Set `contentType` to `null`, `confidence` to `"low"`, `pageKind` to `"unknown"` (or best guess).
+2. Activate **`drupal-unknown-content-type`** / call **`resolve_unknown_content_type`** with the batch policy (`fallback_general` | `propose_new` | `hold_for_review`).
+3. Never invent a schema-missing id as the hard write target.
 
 ### Rules
 

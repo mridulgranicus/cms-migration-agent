@@ -101,7 +101,7 @@ Verification enforces:
 
 ### Complex-page interpretation (skills)
 
-OC-inspired specialists are mounted as FLUE skills (`packages/flue-engine/skills/*.md`) and invoked tool-lessly via `harness.prompt`. Tools fall back to Cheerio heuristics when the specialist is unavailable.
+Specialists skills are mounted as FLUE skills (`packages/flue-engine/skills/*.md`) and invoked tool-lessly via `harness.prompt`. Tools fall back to Cheerio heuristics when the specialist is unavailable.
 
 | Skill | Paired tool |
 |---|---|

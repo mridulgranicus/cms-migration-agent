@@ -106,6 +106,7 @@ export function UniversalMigrationAgent(_props: AgentProps): string {
     "7. All CMS writes must remain unpublished drafts; never attempt to auto-publish.",
     "8. Never retry a destructive action denied by a human operator.",
     "9. Audit: open `begin_decision_trail` early; `record_migration_decision` after content-type/page-kind/taxonomy/blocks/specialist choices; validate/upsert auto-link trail ids; `seal_decision_trail` (or upsert seal) for later `prepare_recreate_from_trail` (reuse_ir | redecide).",
+    "10. Bulk: `create_migration_batch` → `add_batch_items` (URL list/CSV) → `start_migration_batch` → `claim_next_batch_item` per page → migrate → `update_batch_item`. Unknown types: `resolve_unknown_content_type` / drupal-unknown-content-type (fallback_general | propose_new | hold_for_review).",
     planState.plan?.sourceUrl ? `Locked source URL: ${planState.plan.sourceUrl}` : "",
     runtime?.taxonomyFilePath
       ? `Optional taxonomy file configured: ${runtime.taxonomyFilePath}`

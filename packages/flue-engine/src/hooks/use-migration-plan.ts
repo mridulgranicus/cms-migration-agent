@@ -44,6 +44,15 @@ export const EXECUTION_TOOL_NAMES = [
   "list_decision_trails",
   "seal_decision_trail",
   "prepare_recreate_from_trail",
+  "create_migration_batch",
+  "add_batch_items",
+  "list_migration_batches",
+  "get_migration_batch",
+  "start_migration_batch",
+  "claim_next_batch_item",
+  "update_batch_item",
+  "set_migration_batch_status",
+  "resolve_unknown_content_type",
 ] as const;
 
 export const DESTRUCTIVE_TOOL_NAMES = ["delete_target_draft"] as const;

@@ -50,6 +50,17 @@ List migration decision trails (optional `?sourceUrl=` / `?limit=`).
 
 Fetch one trail (full journal + sealed IR when present).
 
+### Batch endpoints (scaffold)
+
+| Method | Path | Notes |
+|---|---|---|
+| `GET` | `/api/projects/:projectId/batches` | List batches |
+| `POST` | `/api/projects/:projectId/batches` | Create + optional intake |
+| `GET` | `/api/batches/:batchId` | Batch detail |
+| `POST` | `/api/batches/:batchId/claim` | Claim next item |
+
+See [Batch & unknown types](./16-batch-and-unknown-types.md).
+
 ### `POST /api/approvals/:conversationId`
 
 Resume a terminated HITL turn.
@@ -102,6 +113,9 @@ Dispatches FLUE signal `human-approval` to the conversation.
 | `get_decision_trail` / `list_decision_trails` | Revisit prior decisions |
 | `seal_decision_trail` | Persist sealed IR snapshot on the trail |
 | `prepare_recreate_from_trail` | `reuse_ir` (restore IR) or `redecide` (new trail + journal) |
+| `create_migration_batch` / `add_batch_items` | Bulk parent + URL intake |
+| `claim_next_batch_item` / `update_batch_item` | Worker claim + completion |
+| `resolve_unknown_content_type` | fallback / propose / hold for unmatched types |
 | `delete_target_draft` | **approval-gated** |
 
 ## Skills (progressive disclosure)

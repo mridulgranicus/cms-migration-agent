@@ -32,6 +32,7 @@ Designed for:
 | [Operations](./docs/13-operations.md) | Runbooks & troubleshooting |
 | [Extending](./docs/14-extending.md) | New adapters / factories / tools |
 | [Decision audit](./docs/15-decision-audit.md) | Revisit decisions + recreate drafts |
+| [Batch & unknown types](./docs/16-batch-and-unknown-types.md) | Bulk URL batches + unmatched content types |
 
 ## Packages
 

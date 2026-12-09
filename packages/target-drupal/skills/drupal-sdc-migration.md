@@ -34,22 +34,25 @@ Interpretation skills (`page-region-discovery`, `semantic-html-normalizer`, …)
 1. `discover_target_schema` — content types, component registry, taxonomy snapshot.
 2. Complex pages (when needed): `discover_page_regions` → `normalize_main_html` → optional accordion/tables/links → `map_html_to_ir_blocks`.
 3. Activate **`drupal-content-type-selector`** → choose `meta.contentType`.
-4. Activate the **page-kind** skill from the table above + **`drupal-media-files-views`** whenever images, files, or Views appear.
-5. Activate **`drupal-sdc-author`** to produce IR `meta` + `blocks` (+ taxonomy/media/redirects) against the registry.
-6. Activate **`drupal-ir-validator`** (and/or `map_reusable_components` + `validate_canonical_ir`). On failure, re-author with feedback.
-7. `upsert_target_draft` from `/workspace/ir/document.json` (durable). Optional `create_target_redirect`.
-8. Never auto-publish. Never retry a denied delete.
+4. If type is null/unmatched → **`drupal-unknown-content-type`** + `resolve_unknown_content_type` (fallback / propose / hold); record `content_type_unknown_resolved`.
+5. Activate the **page-kind** skill from the table above + **`drupal-media-files-views`** whenever images, files, or Views appear.
+6. Activate **`drupal-sdc-author`** to produce IR `meta` + `blocks` (+ taxonomy/media/redirects) against the registry.
+7. Activate **`drupal-ir-validator`** (and/or `map_reusable_components` + `validate_canonical_ir`). On failure, re-author with feedback.
+8. `upsert_target_draft` from `/workspace/ir/document.json` (durable). Optional `create_target_redirect`.
+9. Never auto-publish. Never retry a denied delete. For bulk, claim via `claim_next_batch_item` and finish with `update_batch_item`.
 
 ## Tool ↔ skill map
 
 | Skill | Companion tools / artifacts |
 |---|---|
 | `drupal-content-type-selector` | `discover_target_schema` |
+| `drupal-unknown-content-type` | `resolve_unknown_content_type` |
 | `drupal-article-blog` / `drupal-informational-page` / `drupal-layout-paragraphs` | authoring rules |
 | `drupal-media-files-views` | `media[]`, `media_embed`, `views_embed`, `<drupal-media>` |
 | `drupal-sdc-author` | `map_html_to_ir_blocks`, `map_reusable_components` |
 | `drupal-ir-validator` | `validate_canonical_ir` |
 | (write) | `upsert_target_draft`, `create_target_redirect` |
+| (bulk) | `claim_next_batch_item`, `update_batch_item` |
 
 ## Artifact paths
 

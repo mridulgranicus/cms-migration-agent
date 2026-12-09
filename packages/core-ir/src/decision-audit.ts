@@ -11,6 +11,7 @@ import * as v from "valibot";
 export const DecisionKindSchema = v.picklist([
   "trail_opened",
   "content_type_selected",
+  "content_type_unknown_resolved",
   "page_kind_selected",
   "layout_strategy_selected",
   "taxonomy_classified",
@@ -22,6 +23,8 @@ export const DecisionKindSchema = v.picklist([
   "redirect_created",
   "approval_resolved",
   "recreate_prepared",
+  "batch_item_claimed",
+  "batch_item_completed",
   "note",
 ]);
 

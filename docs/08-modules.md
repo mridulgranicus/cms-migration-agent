@@ -77,6 +77,7 @@ Lived under `packages/target-drupal/skills/` (not `flue-engine`) so generic inte
 | `drupal-informational-page` | Simple institutional / informational pages |
 | `drupal-layout-paragraphs` | Layout Builder → flatten to Paragraphs/SDC |
 | `drupal-media-files-views` | Shared `<drupal-media>`, files, Views rules |
+| `drupal-unknown-content-type` | Unmatched types: fallback / propose / hold |
 | `drupal-sdc-author` | Author IR meta + SDC/Paragraph blocks |
 | `drupal-ir-validator` | Pre-flight IR checks + hints for author |
 | `drupal-sdc-migration` | Export orchestration playbook |

@@ -6,3 +6,5 @@ export * from "./component-registry.js";
 export * from "./adapters.js";
 export * from "./plan.js";
 export * from "./decision-audit.js";
+export * from "./batch.js";
+export * from "./unknown-content-type.js";

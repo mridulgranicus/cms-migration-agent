@@ -4,7 +4,9 @@ import { Hono } from "hono";
 
 import {
   UniversalMigrationAgent,
+  getGlobalBatchStore,
   getGlobalDecisionAuditStore,
+  parseBatchIntakeText,
   registerConfiguredModelProviders,
 } from "@cms-migrator/flue-engine";
 
@@ -58,6 +60,73 @@ export function createMigrationHonoApp(): Hono {
     const trail = await getGlobalDecisionAuditStore().getTrail(trailId);
     if (!trail) return c.json({ ok: false, error: "not_found" }, 404);
     return c.json({ ok: true, trail });
+  });
+
+  /** List migration batches for a project. */
+  app.get("/api/projects/:projectId/batches", async (c) => {
+    const projectId = c.req.param("projectId");
+    const batches = await getGlobalBatchStore().listBatches(projectId, 50);
+    return c.json({
+      ok: true,
+      count: batches.length,
+      batches: batches.map((b) => ({
+        batchId: b.batchId,
+        name: b.name,
+        status: b.status,
+        stats: b.stats,
+        updatedAt: b.updatedAt,
+        unknownContentTypePolicy: b.unknownContentTypePolicy,
+      })),
+    });
+  });
+
+  /** Create a batch (scaffold; workers claim items later). */
+  app.post("/api/projects/:projectId/batches", async (c) => {
+    const projectId = c.req.param("projectId");
+    const body = (await c.req.json()) as {
+      name?: string;
+      defaultSourceAdapter?: string;
+      unknownContentTypePolicy?: "fallback_general" | "propose_new" | "hold_for_review";
+      intakeText?: string;
+      items?: Array<{
+        sourceUrl: string;
+        titleHint?: string;
+        parentPath?: string;
+        sourceRecordId?: string;
+      }>;
+    };
+    if (!body.name?.trim()) return c.json({ error: "name is required" }, 400);
+    const store = getGlobalBatchStore();
+    const batch = await store.createBatch({
+      projectId,
+      name: body.name.trim(),
+      ...(body.defaultSourceAdapter
+        ? { defaultSourceAdapter: body.defaultSourceAdapter }
+        : {}),
+      ...(body.unknownContentTypePolicy
+        ? { unknownContentTypePolicy: body.unknownContentTypePolicy }
+        : {}),
+    });
+    const items = [
+      ...(body.items ?? []),
+      ...(body.intakeText ? parseBatchIntakeText(body.intakeText) : []),
+    ];
+    const withItems = items.length
+      ? await store.addItems({ batchId: batch.batchId, items })
+      : batch;
+    return c.json({ ok: true, batch: withItems }, 201);
+  });
+
+  app.get("/api/batches/:batchId", async (c) => {
+    const batch = await getGlobalBatchStore().getBatch(c.req.param("batchId"));
+    if (!batch) return c.json({ ok: false, error: "not_found" }, 404);
+    return c.json({ ok: true, batch });
+  });
+
+  app.post("/api/batches/:batchId/claim", async (c) => {
+    const item = await getGlobalBatchStore().claimNextItem(c.req.param("batchId"));
+    if (!item) return c.json({ ok: true, empty: true });
+    return c.json({ ok: true, empty: false, item });
   });
 
   // Out-of-band human approval route — dispatches a `human-approval` signal to FLUE.
